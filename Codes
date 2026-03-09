@@ -1,0 +1,361 @@
+import mysql.connector
+
+DX = mysql.connector.connect(
+    host="gateway01.ap-southeast-1.prod.aws.tidbcloud.com",
+    user="PQ7PZYDDguT11yL.root",
+    password="ENGNdic5vv7AKxkT",
+    port=4000
+)
+
+print("Connected successfully")
+
+obj = DX.cursor()
+
+obj.execute("CREATE DATABASE IF NOT EXISTS GUVI")
+obj.execute("USE GUVI")
+
+# STUDENT TABLE
+obj.execute("""
+CREATE TABLE IF NOT EXISTS Students_Table(
+    student_id BIGINT PRIMARY KEY,
+    name VARCHAR(30),
+    age INT,
+    gender VARCHAR(20),
+    email TEXT,
+    phone BIGINT,
+    enrollment_year INT,
+    course_batch VARCHAR(20),
+    city VARCHAR(30),
+    graduation_year INT
+);
+""")
+
+# PROGRAMMING TABLE
+obj.execute("""
+CREATE TABLE IF NOT EXISTS Programming_table (
+    programming_id BIGINT PRIMARY KEY,
+    student_id BIGINT,
+    language VARCHAR(30),
+    problems_solved BIGINT,
+    assessments_completed BIGINT,
+    mini_projects BIGINT,
+    certification_earned BIGINT,
+    latest_project_score BIGINT,
+    FOREIGN KEY (student_id) REFERENCES Students_Table(student_id)
+);
+""")
+
+# SOFT SKILLS TABLE
+obj.execute("""
+CREATE TABLE IF NOT EXISTS Soft_Skills_Table(
+    soft_skill_id BIGINT PRIMARY KEY,
+    student_id BIGINT,
+    communication INT,
+    teamwork INT,
+    presentation INT,
+    leadership INT,
+    critical_thinking INT,
+    interpersonal_skills INT,
+    FOREIGN KEY (student_id) REFERENCES Students_Table(student_id)
+);
+""")
+
+# PLACEMENTS TABLE
+obj.execute("""
+CREATE TABLE IF NOT EXISTS Placements_Table(
+    placement_id BIGINT PRIMARY KEY,
+    student_id BIGINT,
+    mock_interview_score INT,
+    internships_completed BIGINT,
+    placement_status VARCHAR(15),
+    company_name VARCHAR(30),
+    placement_package BIGINT,
+    interview_rounds_cleared BIGINT,
+    placement_date VARCHAR(20),
+    FOREIGN KEY (student_id) REFERENCES Students_Table(student_id)
+);
+""")
+
+DX.commit()
+
+print("All tables created successfully")
+
+from faker import Faker
+import random
+import mysql.connector
+DX = mysql.connector.connect(
+    host="gateway01.ap-southeast-1.prod.aws.tidbcloud.com",
+    user="PQ7PZYDDguT11yL.root",
+    password="ENGNdic5vv7AKxkT",
+    port=4000
+)
+
+print("Connected successfully")
+
+obj = DX.cursor()
+obj.execute("USE GUVI")
+
+fake = Faker()
+
+for i in range(1,501):
+
+    student_id = i
+    name = fake.name()
+    age = random.randint(18,26)
+    gender = random.choice(["Male","Female","Other"])
+    email = fake.email()
+    phone = fake.random_number(digits=10)
+    enrollment_year = random.randint(2018,2026)
+    course_batch = random.choice(["A1","A2","A3","A4","A5"])
+    city = fake.city()
+    graduation_year = enrollment_year + 4
+
+    query = """
+    INSERT INTO Students_Table
+    (student_id,name,age,gender,email,phone,enrollment_year,course_batch,city,graduation_year)
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+    """
+
+    values = (student_id,name,age,gender,email,phone,enrollment_year,course_batch,city,graduation_year)
+
+    obj.execute(query,values)
+
+DX.commit()
+
+languages = ["C","C++","Java","JavaScript","Python"]
+
+for i in range(1,501):
+
+    programming_id = i
+    student_id = random.randint(1,500)
+    language = random.choice(languages)
+    problems_sloved = random.randint(1,50)
+    assessments_completed = random.randint(1,30)
+    mini_projects = random.randint(1,20)
+    certification_earned = random.randint(1,10)
+    latest_project_score = random.randint(10,100)
+
+    obj.execute("""
+    INSERT INTO Programming_Table 
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+    """,(
+    programming_id,
+    student_id,
+    language,
+    problems_sloved,
+    assessments_completed,
+    mini_projects,
+    certification_earned,
+    latest_project_score
+    ))
+
+DX.commit()
+
+for i in range(1,501):
+
+    soft_skill_id = i
+    students_id = random.randint(1,500)
+    communication = random.randint(0,100)
+    teamwork = random.randint(0,100)
+    presentation = random.randint(0,100)
+    leadership = random.randint(0,100)
+    critical_thinking = random.randint(0,100)
+    interpersonal_skills = random.randint(0,100)
+
+    obj.execute("""
+    INSERT INTO Soft_Skills_Table 
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+    """,(
+    soft_skill_id,
+    students_id,
+    communication,
+    teamwork,
+    presentation,
+    leadership,
+    critical_thinking,
+    interpersonal_skills
+    ))
+
+DX.commit()
+
+companies = ["TCS","Infosys","Wipro","HCL","Accenture","Capgemini","IBM"]
+
+for i in range(1,501):
+
+    placement_id = i
+    student_id = random.randint(1,500)
+    mock_interview_score = random.randint(0,100)
+    internships_completed = random.randint(1,10)
+    placement_status = random.choice(["Ready","Not Ready","Placed"])
+    company_name = random.choice(companies)
+    placement_package = random.randint(50000,100000)
+    interview_rounds_cleared = random.randint(1,5)
+    placement_date = fake.date()
+
+    obj.execute("""
+    INSERT INTO Placements_Table 
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)
+    """,(
+    placement_id,
+    student_id,
+    mock_interview_score,
+    internships_completed,
+    placement_status,
+    company_name,
+    placement_package,
+    interview_rounds_cleared,
+    placement_date
+    ))
+DX.commit()
+
+import mysql.connector
+DX = mysql.connector.connect(
+    host="gateway01.ap-southeast-1.prod.aws.tidbcloud.com",
+    user="PQ7PZYDDguT11yL.root",
+    password="ENGNdic5vv7AKxkT",
+    port=4000,
+)
+
+print("Connected successfully")
+
+obj = DX.cursor()
+
+obj.execute("CREATE DATABASE IF NOT EXISTS GUVI")
+obj.execute("USE GUVI")
+
+import streamlit as st
+import pandas as pd
+st.set_page_config(page_title= "Placement Dashboard",layout = "wide")
+st.title("Placement Eligibility App")
+st.sidebar.header("Eligibility Criteria")
+
+problems = st.sidebar.slider("Problems solved >",0,50,20)
+communication = st.sidebar.slider("Communication Score >",0,100,50)
+mock_score = st.sidebar.slider("Mock Interview Score >",0,100,50)
+
+query = (f"""
+select s.student_id,s.name,s.course_batch,p.language,p.problems_solved,ss.communication,pl.mock_interview_score
+From Students_Table s join Programming_Table p on p.student_id = s.student_id
+join Soft_Skills_Table ss on s.student_id = ss.student_id
+join Placements_TAble pl on s.student_id = pl.student_id
+
+where p.problems_solved > {problems} and ss.communication > {communication} and pl.mock_interview_score > {mock_score}
+""")
+
+obj.execute(query)
+data = obj.fetchall()
+
+columns=[ "Student_ID","Name","Batch","Language","Problems_solved","Communication_score","Mock_Interview_score"]
+df = pd.DataFrame(data, columns=columns)
+st.subheader("Eligible Students")
+st.dataframe(df)
+st.write("Total Eligible Students:",len(df))
+
+st.header("1. Insights")
+# 1. Avg programming score per batch
+
+obj.execute("""
+SELECT s.course_batch, AVG(p.problems_solved)
+FROM Students_Table s
+JOIN Programming_Table p
+ON p.student_id = s.student_id
+GROUP BY s.course_batch
+""")
+
+data = obj.fetchall()
+df1 = pd.DataFrame(data, columns=["Batch","Avg problems solved"])
+st.bar_chart(df1.set_index("Batch"))
+
+# 2. Top 5 placement ready students
+obj.execute("""
+SELECT s.name,p.problems_solved,pl.mock_interview_score
+FROM Students_Table s JOIN Programming_Table p ON p.student_id = s.student_id
+JOIN Placements_Table pl on s.student_id = pl.student_id
+ORDER BY pl.mock_interview_score DESC LIMIT 5
+""")
+
+top = obj.fetchall()
+df2 = pd.DataFrame(top ,columns=["Name","Problems Solved","Mock Interview Score"])
+st.subheader("2. Top 5 Students Ready for Placement")
+st.table(df2)
+
+# 3. Soft Skills distribution
+obj.execute("""
+SELECT communication,COUNT(*) FROM Soft_Skills_Table GROUP BY communication
+""")
+scores = obj.fetchall()
+df3 = pd.DataFrame(scores,columns=["communication","Count"])
+st.subheader("3. Soft Skills Distribution")
+st.bar_chart(df3.set_index("communication"))
+
+# 4. Programming language popularity
+obj.execute("""
+SELECT language,COUNT(*) FROM Programming_Table GROUP BY language
+""")
+num = obj.fetchall()
+df4 = pd.DataFrame(num,columns=["language","Count"])
+st.subheader("4. Programming language popularity")
+st.bar_chart(df4.set_index("language"))
+
+# 5. Placement status
+obj.execute("""
+SELECT placement_status,count(*) FROM Placements_Table GROUP BY placement_status
+""")
+stat = obj.fetchall()
+df5 = pd.DataFrame(stat,columns=["placement_status","Count"])
+st.subheader("5. Placement Status of Students")
+st.bar_chart(df5.set_index("placement_status"))
+
+# 6. Students Solving more than 40 problems
+obj.execute("""
+SELECT s.name,p.problems_solved FROM Students_Table s JOIN  Programming_Table p on p.student_id = s.student_id 
+WHERE p.problems_solved >40
+""")
+solve = obj.fetchall()
+df6 = pd.DataFrame(solve,columns=["name","problems_solved"])
+st.subheader("6. Students Solving more than 40 problems")
+st.bar_chart(df6.set_index ("name"))
+st.write("Total Students",len(df6))
+
+# 7. Students with highest certifications
+obj.execute("""
+SELECT student_id,certification_earned FROM Programming_Table WHERE certification_earned > 7 
+ORDER BY certification_earned desc
+""")
+high = obj.fetchall()
+df7 = pd.DataFrame(high,columns=["student_id","certification_earned"])
+st.subheader("7. Students with highest certifications")
+st.bar_chart(df7.set_index("student_id"))
+
+# 8. Internship experience
+obj.execute("""
+SELECT internships_completed,COUNT(*) FROM Placements_Table pl 
+GROUP BY internships_completed
+ORDER BY internships_completed
+""")
+exp = obj.fetchall()
+df8 = pd.DataFrame(exp,columns=["internships_completed","Students"])
+st.subheader("8. Internship experience")
+st.bar_chart(df8.set_index("internships_completed"))
+
+# 9. Average Mock Interview score
+obj.execute("""
+SELECT AVG(mock_interview_score) FROM Placements_Table
+""")
+aveg = obj.fetchall()
+avg_score = aveg[0][0]
+df9 = pd.DataFrame(aveg,columns=["AVG Mock Interview Score"])
+st.subheader("9. Average Mock Interview score")
+st.metric("Average Score: ",round(avg_score,2))
+
+# 10. Students placed in compaines
+obj.execute("""
+SELECT s.name,pl.company_name FROM Students_Table s JOIN Placements_Table pl on pl.student_id = s.student_id
+WHERE placement_status = "Placed"
+""")
+comp = obj.fetchall()
+df10 = pd.DataFrame(comp,columns=["Name","Company name"])
+st.subheader("10. Students placed in compaines")
+st.dataframe(df10)
+st.write("Total Students:",len(df10))
+DX.close()
