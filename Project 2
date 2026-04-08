@@ -1,0 +1,713 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+import time
+import zipfile
+import json
+import pandas as pd
+import os
+
+driver = webdriver.Chrome()
+driver.get("https://cricsheet.org/matches/")
+time.sleep(5)
+
+links = driver.find_elements(By.TAG_NAME, "a")
+
+json_links = []
+for link in links:
+    href = link.get_attribute("href")
+    if href and "json" in href:
+        json_links.append(href)
+
+print(len(json_links))
+print(json_links)
+
+# IPL data extraction
+with zipfile.ZipFile("ipl_json.zip", 'r') as zip_ref:
+    zip_ref.extractall("ipl_data")
+
+# ODI data extraction
+with zipfile.ZipFile("odis_json.zip", 'r') as zip_ref:
+    zip_ref.extractall("odis_data")
+
+# TEST data extraction
+with zipfile.ZipFile("tests_json.zip","r") as zip_ref:
+    zip_ref.extractall("test_data")
+
+# T20 data extraction
+with zipfile.ZipFile("t20s_json.zip","r") as zip_ref:
+    zip_ref.extractall("T20_data")
+
+# IPL file extraction
+import json
+import pandas as pd
+import os
+
+data = []
+
+folder = "ipl_data"
+
+for file in os.listdir(folder):
+    if file.endswith(".json"):
+        with open(os.path.join(folder, file)) as f:
+            match = json.load(f)
+
+            info = match["info"]
+            teams = info["teams"]
+
+            for inning in match["innings"]:
+                for over in inning["overs"]:
+                    for delivery in over["deliveries"]:
+
+                        is_wicket = 0
+                        player_dismissed = None
+                        dismissal_kind = None
+
+                        if "wickets" in delivery:
+                            is_wicket = 1
+                            player_dismissed = delivery["wickets"][0]["player_out"]
+                            dismissal_kind = delivery["wickets"][0]["kind"]
+
+                        data.append({
+                            "team": inning["team"],
+                            "batsman": delivery["batter"],
+                            "bowler": delivery["bowler"],
+                            "runs": delivery["runs"]["batter"],
+                            "is_wicket": is_wicket,
+                            "player_dismissed": player_dismissed,
+                            "dismissal_kind": dismissal_kind
+                        })
+
+df = pd.DataFrame(data)
+print(df.head())
+
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "mysql+pymysql://PQ7PZYDDguT11yL.root:ENGNdic5vv7AKxkT@"
+    "gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/test",
+    connect_args={
+        "ssl": {
+            "ca": "C:\\Users\\Dinesh\\Downloads\\isrgrootx1.pem"
+        }
+    }
+)
+
+df.to_sql("ipl_matches",con=engine,if_exists="replace",index=False)
+
+# Odis file extraction
+
+import json
+import pandas as pd
+import os
+
+data1 =[]
+folder = "odis_data"
+
+for file in os.listdir(folder):
+    if file.endswith(".json"):
+        with open(os.path.join(folder,file)) as f:
+            match = json.load(f)
+
+            info = match.get("info",{})
+            team = match.get("team",[])
+
+            for inning in match.get("innings",[]):
+                team = inning.get("team", "")
+
+                for over in inning.get("overs",[]):
+                    over_no = over.get("over",0)
+
+                    for ball_no, delivery in enumerate(over.get("deliveries",[]),start=1):
+                        runs = delivery.get("runs",{})
+                        is_wicket = 0
+                        player_dismissed = None
+                        dismissal_kind = None
+
+                        if "wickets" in delivery:
+                            is_wicket = 1
+                            player_dismissed = delivery["wickets"][0].get("player_out")
+                            dismissal_kind = delivery["wickets"][0].get("kind")
+
+                        data1.append({
+                            "team": team,
+                            "over": over_no,
+                            "ball": ball_no,
+                            "batsman": delivery.get("batter",""),
+                            "bowler": delivery.get("bowler",""),
+                            "batsman_runs": runs.get("batter",0),
+                            "total_runs": runs.get("total",0),
+                            "is_wicket": is_wicket,
+                            "player_dismissed": player_dismissed,
+                            "dismissal_kind": dismissal_kind,
+                            "extras": runs.get("extras",0)
+                        })
+
+df = pd.DataFrame(data1)
+print(df.head())
+
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "mysql+pymysql://PQ7PZYDDguT11yL.root:ENGNdic5vv7AKxkT@"
+    "gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/test",
+    connect_args={
+        "ssl": {
+            "ca": "C:\\Users\\Dinesh\\Downloads\\isrgrootx1.pem"
+        }
+    }
+)
+
+df.to_sql("odi_matches",con=engine,if_exists="replace",index=False)
+
+# T20 file extraction
+
+import pandas as pd
+import os
+import json
+
+data2 = []
+match_summary = []
+
+folder = "T20_data"
+
+for file in os.listdir(folder):
+    if file.endswith(".json"):
+        match_extras = 0 
+        
+        with open(os.path.join(folder, file)) as f:
+            match = json.load(f)  
+
+            for inning in match.get("innings", []):
+                team = inning.get("team", "")
+
+                for over in inning.get("overs", []):
+                    over_no = over.get("over", 0)
+
+                    for ball_no, delivery in enumerate(over.get("deliveries", []), start=1):
+
+                        runs = delivery.get("runs", {})
+                        batter = delivery.get("batter", "")
+                        bowler = delivery.get("bowler", "")
+
+                    
+                        is_wicket = 0
+                        player_dismissed = None
+                        dismissal_kind = None
+
+                        if "wickets" in delivery:
+                            is_wicket = 1
+                            player_dismissed = delivery["wickets"][0].get("player_out")
+                            dismissal_kind = delivery["wickets"][0].get("kind")
+
+                        match_extras += runs.get("extras", 0)
+
+                        
+                        data2.append({
+                            "match": file,
+                            "team": team,
+                            "over": over_no,
+                            "ball": ball_no,
+                            "batsman": batter,
+                            "bowler": bowler,
+                            "batsman_runs": runs.get("batter", 0),
+                            "total_runs": runs.get("total", 0),
+                            "extras": runs.get("extras", 0),
+                            "is_wicket": is_wicket,
+                            "player_dismissed": player_dismissed,
+                            "dismissal_kind": dismissal_kind
+                        })
+
+            match_summary.append({
+                "match": file,
+                "total_extras": match_extras
+            })
+
+df = pd.DataFrame(data2)
+df_match = pd.DataFrame(match_summary)
+
+print(df.head())
+print(df_match.head())
+
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "mysql+pymysql://PQ7PZYDDguT11yL.root:ENGNdic5vv7AKxkT@"
+    "gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/test",
+    connect_args={
+        "ssl": {
+            "ca": "C:\\Users\\Dinesh\\Downloads\\isrgrootx1.pem"
+        }
+    }
+)
+
+df.to_sql("T20_matches",con=engine,if_exists="replace",index=False)
+
+# Test file extraction
+
+import json
+import pandas as pd
+import os
+
+data3=[]
+folder= "Test_data"
+
+for file in os.listdir(folder):
+    if file.endswith(".json"):
+        with open(os.path.join(folder,file)) as f:
+            match = json.load(f)
+            team_innings_count = {}
+
+            for inning in match.get("innings",[]):
+                team = inning.get("team","")
+
+                if team not in team_innings_count:
+                    team_innings_count[team] =1
+                
+                else:
+                    team_innings_count[team] +=1
+
+                team_innings_no = team_innings_count[team]
+
+                for over in inning.get("overs",[]):
+                    over_no = over.get("over",0)
+
+                    for ball_no, delivery in enumerate(over.get("deliveries",[]),start=1):
+                        runs = delivery.get("runs",{})
+
+                        data3.append({
+                            "team": team,
+                            "team_innings": team_innings_no,
+                            "label": f"{team} innings{team_innings_no}",
+                            "over": over_no,
+                            "ball": ball_no,
+                            "batsman": delivery.get("batter",""),
+                            "bowler": delivery.get("bowler",""),
+                            "batsman_runs": runs.get("batter",0),
+                            "total_runs": runs.get("total",0),
+                            "extras": runs.get("extras",0)
+   })
+
+df = pd.DataFrame(data3)
+print(df.head())
+
+
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "mysql+pymysql://PQ7PZYDDguT11yL.root:ENGNdic5vv7AKxkT@"
+    "gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/test",
+    connect_args={
+        "ssl": {
+            "ca": "C:\\Users\\Dinesh\\Downloads\\isrgrootx1.pem"
+        }
+    }
+)
+
+df.to_sql("Test_matches",con=engine,if_exists="replace",index=False)
+import json
+import pandas as pd
+import os
+
+match_summary = []
+folder = "Test_data"
+
+for file in os.listdir(folder):
+    if file.endswith(".json"):
+        with open(os.path.join(folder, file)) as f:
+            match = json.load(f)
+
+            info = match.get("info", {})
+            teams = info.get("teams", [])
+            outcome = info.get("outcome", {})
+
+            winner = outcome.get("winner", None)  
+
+            team1 = teams[0] if len(teams) > 0 else ""
+            team2 = teams[1] if len(teams) > 1 else ""
+
+            match_id = file
+
+            match_summary.append({
+                "match_id": match_id,
+                "team1": team1,
+                "team2": team2,
+                "winner": winner
+            })
+
+df_match = pd.DataFrame(match_summary)
+
+matches_played = pd.concat([
+    df_match["team1"],
+    df_match["team2"]
+]).value_counts()
+
+wins = df_match["winner"].value_counts()
+
+win_percentage = wins.div(matches_played, fill_value=0) * 100
+
+win_percentage = win_percentage.sort_values(ascending=False)
+
+print(win_percentage)
+
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "mysql+pymysql://PQ7PZYDDguT11yL.root:ENGNdic5vv7AKxkT@"
+    "gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/test",
+    connect_args={
+        "ssl": {
+            "ca": "C:\\Users\\Dinesh\\Downloads\\isrgrootx1.pem"
+        }
+    }
+)
+df_match.to_sql("Test_matches_summary", con=engine, if_exists="append", index=False)
+
+# Queries and data visulization
+from sqlalchemy import create_engine,text
+import pandas as pd
+
+engine = create_engine(
+    "mysql+pymysql://PQ7PZYDDguT11yL.root:ENGNdic5vv7AKxkT@"
+    "gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/test",
+    connect_args={
+        "ssl": {
+            "ca": "C:\\Users\\Dinesh\\Downloads\\isrgrootx1.pem"
+        }
+    }
+)
+
+obj = engine.connect()
+
+# 1.IPL Top batsman
+result = obj.execute(text("""
+SELECT batsman,SUM(runs) AS total_runs FROM ipl_matches 
+GROUP BY batsman
+ORDER BY total_runs DESC 
+LIMIT 10
+"""))
+data = result.fetchall()
+df = pd.DataFrame(data,columns=["batsman","total_runs"])
+#print(df)
+
+# 2 . IPL Top Wicket Takers
+top = obj.execute(text("""
+SELECT bowler,COUNT(*) as wickets FROM ipl_matches where is_wicket = 1
+GROUP BY bowler
+ORDER BY wickets DESC LIMIT 10
+"""))
+data1 = top.fetchall()
+df1 = pd.DataFrame(data1,columns=["bowler","wickets"])
+#print(df1)
+
+# 3 . IPL Team performance
+team = obj.execute(text("""
+SELECT team,SUM(runs) as runs FROM ipl_matches
+GROUP BY team 
+order by runs DESC
+"""))
+data2 = team.fetchall()
+df2 = pd.DataFrame(data2,columns=["team","runs"])
+#print(df2)
+
+# 4.ODI Top batsman
+Odi = obj.execute(text("""
+SELECT batsman,SUM(total_runs) AS total_runs FROM odi_matches 
+GROUP BY batsman
+ORDER BY total_runs DESC 
+LIMIT 10
+"""))
+data3 = Odi.fetchall()
+df3 = pd.DataFrame(data3,columns=["batsman","total_runs"])
+#print(df3)
+
+# 5 . ODI Top Wicket Takers
+Wik = obj.execute(text("""
+SELECT bowler,COUNT(*) as wickets FROM odi_matches where is_wicket = 1
+GROUP BY bowler
+ORDER BY wickets DESC 
+LIMIT 10
+"""))
+data4 = Wik.fetchall()
+df4 = pd.DataFrame(data4,columns=["bowler","wickets"])
+#print(df4)
+
+# 6 . ODI Team performance
+Per = obj.execute(text("""
+SELECT team,SUM(total_runs) as runs FROM odi_matches
+GROUP BY team 
+order by runs DESC
+"""))
+data5 = Per.fetchall()
+df5 = pd.DataFrame(data5,columns=["team","runs"])
+#print(df5)
+
+# 7.T20 Top batsman
+ttop = obj.execute(text("""
+SELECT batsman,SUM(batsman_runs) AS total_runs FROM T20_matches 
+GROUP BY batsman
+ORDER BY total_runs DESC 
+LIMIT 10
+"""))
+data6 = ttop.fetchall()
+df6 = pd.DataFrame(data6,columns=["batsman","total_runs"])
+#print(df6)
+
+# 8 . T20 Top Wicket Takers
+take = obj.execute(text("""
+SELECT bowler,COUNT(*) as wickets FROM T20_matches where is_wicket = 1
+GROUP BY bowler
+ORDER BY wickets DESC 
+LIMIT 10
+"""))
+data7 = take.fetchall()
+df7 = pd.DataFrame(data7,columns=["bowler","wickets"])
+#print(df7)
+
+# 9 . T20 Team performance
+Manc = obj.execute(text("""
+SELECT team,SUM(total_runs) as runs FROM T20_matches
+GROUP BY team 
+order by runs DESC
+"""))
+data8 = Manc.fetchall()
+df8 = pd.DataFrame(data8,columns=["team","runs"])
+#print(df8)
+
+# 10.Test Top batsman
+bat = obj.execute(text("""
+SELECT batsman,SUM(batsman_runs) AS total_runs FROM Test_matches 
+GROUP BY batsman
+ORDER BY total_runs DESC 
+LIMIT 10
+"""))
+data9 = bat.fetchall()
+df9 = pd.DataFrame(data9,columns=["batsman","total_runs"])
+#print(df9)
+
+# 11 . Test Team performance
+test = obj.execute(text("""
+SELECT team,SUM(total_runs) as runs FROM Test_matches
+GROUP BY team 
+order by runs DESC
+"""))
+data10 = test.fetchall()
+df10 = pd.DataFrame(data10,columns=["team","runs"])
+#print(df10)
+
+# 12. Team with highest win percentage
+cent = obj.execute(text("""
+SELECT *
+FROM (
+    WITH all_matches AS (
+        SELECT team1 AS team FROM test_matches_summary
+        UNION ALL
+        SELECT team2 AS team FROM test_matches_summary
+    ),
+    matches_played AS (
+        SELECT team, COUNT(*) AS total_matches
+        FROM all_matches
+        GROUP BY team
+    ),
+    wins AS (
+        SELECT winner AS team, COUNT(*) AS total_wins
+        FROM test_matches_summary
+        WHERE winner IS NOT NULL
+        GROUP BY winner
+    )
+    SELECT 
+        m.team,
+        (COALESCE(w.total_wins, 0) * 100.0 / m.total_matches) AS win_percentage
+    FROM matches_played m
+    LEFT JOIN wins w ON m.team = w.team
+) t
+ORDER BY win_percentage DESC
+LIMIT 1
+"""))
+data11 = cent.fetchall() 
+df11 = pd.DataFrame(data11,columns=["team","win_percentage"])
+#print(df11)
+
+# 13. Total matches played by each team
+each = obj.execute(text("""
+SELECT team, COUNT(*) AS matches_played
+FROM (
+    SELECT team1 AS team FROM Test_matches_summary
+    UNION ALL
+    SELECT team2 AS team FROM Test_matches_summary
+) t
+GROUP BY team
+ORDER BY matches_played DESC
+"""))
+data12 = each.fetchall()
+df12 = pd.DataFrame(data12,columns=["team","matches_played"])
+#print(df12)
+
+# 14. Total wins by each team
+team = obj.execute(text("""
+SELECT winner AS team, COUNT(*) AS total_wins
+FROM Test_matches_summary
+WHERE winner IS NOT NULL
+GROUP BY winner
+ORDER BY total_wins DESC
+"""))
+data13 = team.fetchall()
+df13 = pd.DataFrame(data13,columns=["team","total_wins"])
+#print(df13)
+
+# 15. Team with most loses in test
+loss = obj.execute(text("""
+SELECT team, COUNT(*) AS losses
+FROM (
+    SELECT team1 AS team, winner FROM Test_matches_summary
+    UNION ALL
+    SELECT team2 AS team, winner FROM Test_matches_summary
+) t
+WHERE team != winner
+GROUP BY team
+ORDER BY losses DESC
+"""))
+data14 = loss.fetchall()
+df14 = pd.DataFrame(data14,columns=["team","losses"])
+#print(df14)
+
+# 16. Players dimissed by runouts in T20
+run = obj.execute(text("""
+SELECT count(*) dismissal_kind 
+FROM T20_matches WHERE dismissal_kind = "run out"
+GROUP BY dismissal_kind;
+"""))
+data15 = run.fetchall()
+df15 = pd.DataFrame(data15,columns=["dismissal_kind"])
+#print(df15)
+
+# 17. Players dismissed by catch outs in ipl
+catch = obj.execute(text("""
+SELECT count(*) dismissal_kind
+FROM ipl_matches WHERE dismissal_kind = "caught"
+GROUP BY dismissal_kind
+"""))
+data16 = catch.fetchall()
+df16 = pd.DataFrame(data16,columns=["dismissal_kind"])
+#print(df16)
+
+# 18. Players dismissed by bowled in odi
+bowl = obj.execute(text("""
+SELECT count(*) dismissal_kind
+FROM odi_matches WHERE dismissal_kind= "bowled"
+GROUP BY dismissal_kind
+"""))
+data17 = bowl.fetchall()
+df17 = pd.DataFrame(data17,columns=["dismissal_kind"])
+#print(df17)
+
+# 19. Players dismissed by lbw in ipl
+lbw = obj.execute(text("""
+SELECT count(*) dismissal_kind
+FROM ipl_matches WHERE dismissal_kind= "lbw"
+GROUP BY dismissal_kind
+"""))
+data18 = lbw.fetchall()
+df18 = pd.DataFrame(data18,columns=["dismissal_kind"])
+#print(df18)
+
+# 20. Players dismissed by caught & bowled in T20
+cb = obj.execute(text("""
+SELECT count(*) dismissal_kind 
+FROM T20_matches WHERE dismissal_kind = "caught and bowled"
+GROUP BY dismissal_kind;
+"""))
+data19 = cb.fetchall()
+df19 = pd.DataFrame(data19,columns=["dismissal_kind"])
+print(df19)
+
+#Data visuallzation
+# 1. TOP 10 runs scored by players in IPL
+
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sb
+
+#df["total_runs"] = pd.to_numeric(df["total_runs"], errors="coerce")
+#top10 = df.groupby ("batsman")["total_runs"].sum().sort_values(ascending=False).head(10).reset_index()
+#sb.barplot(data=top10, x="batsman",y= "total_runs")
+#plt.xticks(rotation =45)
+#plt.title("Top 10 Run Scorers")
+#plt.tight_layout()
+#plt.show()
+
+# 2. IPL Team performance
+#df2["runs"] = pd.to_numeric(df2["runs"], errors="coerce")
+#team = df2.groupby("team")["runs"].sum().sort_values(ascending=False).reset_index()
+#sb.barplot(data= df2, x="team",y="runs")
+#plt.xticks(rotation=45)
+#plt.title("IPL Team performance")
+#plt.tight_layout()
+#plt.show()
+
+# 3. IPL Top Wicket Takers
+#wik = df1.groupby("bowler")["wickets"].count().sort_values(ascending=False).reset_index()
+#sb.barplot(data=df1,x="bowler",y="wickets")
+#plt.xticks(rotation=45)
+#plt.title("IPL Top Wicket Takers")
+#plt.tight_layout()
+#plt.show()
+
+# 4. Test Team performance
+#df10["runs"] = pd.to_numeric(df10["runs"],errors="coerce")
+#sb.barplot(data=df10,x="team",y="runs")
+#perf = df10.groupby("team")["runs"].sum().sort_values(ascending=False).reset_index()
+#plt.xticks(rotation=45)
+#plt.title("Test Team performance")
+#plt.tight_layout()
+#lt.show()
+
+# 5. Team with most losses in test
+#loss = df14.groupby("team")["losses"].count().sort_values(ascending=False).reset_index()
+#sb.barplot(data=df14,x="team",y="losses")
+#plt.xticks(rotation=45)
+#plt.title("Team with most losses in test")
+#plt.tight_layout()
+#plt.show()
+
+# 6. Total wins by each team in test 
+#win = df13.groupby("team")["total_wins"].count().sort_values(ascending=False).reset_index()
+#sb.barplot(data=df13,x="team",y="total_wins")
+#plt.xticks(rotation=45)
+#plt.title("Total wins by each team in test ")
+#plt.tight_layout()
+#plt.show()
+
+# 7. T20 Top Wicket Takers
+#df7.groupby("bowler")["wickets"].count().sort_values(ascending=False).reset_index()
+#sb.barplot(data=df7,x="bowler",y="wickets")
+#plt.xticks(rotation=45)
+#plt.title("T20 Top Wicket Takers")
+#plt.tight_layout()
+#plt.show()
+
+# 8. T20 top10 batsman
+#df6["total_runs"]=pd.to_numeric(df6["total_runs"],errors="coerce")
+#bat = df6.groupby("batsman")["total_runs"].sum().sort_values(ascending=False).reset_index()
+#sb.barplot(data=df6,x="batsman",y="total_runs")
+#plt.xticks(rotation=45)
+#plt.title("T20 top10 batsman")
+#plt.tight_layout()
+#plt.show()
+
+# 9. Team performance in odi
+#df5["runs"] = pd.to_numeric(df5["runs"],errors="coerce")
+#odi = df5.groupby("team")["runs"].sum().sort_values(ascending=False).reset_index()
+#sb.barplot(data=df5,x="team",y="runs")
+#plt.xticks(rotation=45)
+#plt.title("Team performance in odi")
+#plt.tight_layout()
+#plt.show()
+
+# 10. ODI Top Wicket Takers
+#take = df4.groupby("bowler")["wickets"].count().sort_values(ascending=False).reset_index()
+#sb.barplot(data=df4,x="bowler",y="wickets")
+#plt.xticks(rotation=45)
+#plt.title("ODI Top Wicket Takers")
+#plt.tight_layout()
+#plt.show()
+
